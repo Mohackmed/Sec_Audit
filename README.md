@@ -142,13 +142,9 @@ auditcore-dashboard/
 | Dashboard | Transactions |
 |<img width="1919" height="968" alt="Screenshot 2026-04-06 195537" src="https://github.com/user-attachments/assets/e0bf107d-c11e-47ce-a219-9909df2447d9" />
 |<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/a0e17d53-a3a8-4193-9650-60ce95379d17" />
-|
-| *(screenshot)* | *(screenshot)* |
 
 | Risk Management |
 |<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/13787617-3d5e-4533-b0b8-4ba2a86191fa" />
-| *(<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/5f0bac09-fddc-4f88-b214-a6dafae65029" />
-)* |
 
 ---
 
