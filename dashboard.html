@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditSec — Supermarket IT Audit Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-void: #ffffff;
+    --bg-base: #ffffff;
+    --bg-surface: #e2e2e2;
+    --bg-elevated: #0dff1d;
+    --bg-card: #ffffff;
+    --bg-card-hover: #e8e8e8;
+    --border: rgba(191, 191, 191, 0.392);
+    --border-bright: rgba(0, 0, 0, 0.28);
+    --accent-blue: #002fff;
+    --accent-cyan: #22ccee;
+    --accent-violet: #c881f8;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --accent-emerald: #10b981;
+    --text-primary: #000000;
+    --text-secondary: #575757;
+    --text-muted: #0049f4;
+    --text-label: #6b7fa3;
+    --glow-blue: rgba(79,142,247,0.18);
+    --glow-cyan: rgba(34,211,238,0.12);
+    --glow-rose: rgba(244,63,94,0.18);
+    --glow-emerald: rgba(16,185,129,0.15);
+    --sidebar-width: 240px;
+    --header-height: 64px;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ───── GRID LAYOUT ───── */
+  .app-shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    grid-template-rows: var(--header-height) 1fr;
+    min-height: 100vh;
+  }
+
+  /* ───── SIDEBAR ───── */
+  .sidebar {
+    grid-row: 1 / -1;
+    background: var(--bg-base);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    z-index: 50;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 14px;
+    color: #fff;
+    box-shadow: 0 0 20px var(--glow-blue);
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.3px;
+  }
+  .logo-text span { color: var(--accent-blue); }
+
+  .sidebar-section {
+    padding: 20px 12px 8px;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    position: relative;
+    user-select: none;
+  }
+  .nav-item:hover { background: rgba(79,142,247,0.07); color: var(--text-primary); }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(79,142,247,0.18), rgba(79,142,247,0.06));
+    color: var(--accent-blue);
+    box-shadow: inset 2px 0 0 var(--accent-blue);
+  }
+  .nav-item.active .nav-icon { color: var(--accent-blue); }
+
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; flex-shrink: 0; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent-rose);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 20px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .user-card:hover { background: rgba(255,255,255,0.04); }
+  .user-avatar {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #4f8ef7, #22d3ee);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .user-name { font-size: 12.5px; font-weight: 600; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* ───── HEADER ───── */
+  .header {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 24px;
+    position: sticky; top: 0; z-index: 40;
+  }
+
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-primary);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+
+  .header-divider {
+    width: 1px; height: 24px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .filter-group { display: flex; align-items: center; gap: 8px; flex: 1; }
+
+  .filter-select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    padding: 6px 28px 6px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236b7fa3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    transition: var(--transition);
+  }
+  .filter-select:hover { border-color: var(--border-bright); color: var(--text-primary); }
+  .filter-select:focus { outline: none; border-color: var(--accent-blue); }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px; font-weight: 500;
+    cursor: pointer; border: none;
+    transition: var(--transition);
+  }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.05); border-color: var(--border-bright); color: var(--text-primary); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent-blue), #3b75e0);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(79,142,247,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 24px rgba(79,142,247,0.45); transform: translateY(-1px); }
+
+  .indicator-dot {
+    width: 7px; height: 7px;
+    background: var(--accent-emerald);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent-emerald);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* ───── MAIN ───── */
+  .main {
+    background: var(--bg-void);
+    overflow-y: auto;
+    min-height: calc(100vh - var(--header-height));
+  }
+
+  .section { display: none; padding: 24px; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  /* ───── KPI CARDS ───── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: var(--transition);
+    cursor: default;
+  }
+  .kpi-card:hover {
+    border-color: var(--border-bright);
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.blue::before { background: linear-gradient(90deg, var(--accent-blue), transparent); }
+  .kpi-card.cyan::before { background: linear-gradient(90deg, var(--accent-cyan), transparent); }
+  .kpi-card.rose::before { background: linear-gradient(90deg, var(--accent-rose), transparent); }
+  .kpi-card.amber::before { background: linear-gradient(90deg, var(--accent-amber), transparent); }
+  .kpi-card.violet::before { background: linear-gradient(90deg, var(--accent-violet), transparent); }
+
+  .kpi-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .kpi-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .kpi-icon.blue { background: rgba(79,142,247,0.15); color: var(--accent-blue); }
+  .kpi-icon.cyan { background: rgba(34,211,238,0.12); color: var(--accent-cyan); }
+  .kpi-icon.rose { background: rgba(244,63,94,0.15); color: var(--accent-rose); }
+  .kpi-icon.amber { background: rgba(245,158,11,0.12); color: var(--accent-amber); }
+  .kpi-icon.violet { background: rgba(129,140,248,0.12); color: var(--accent-violet); }
+
+  .kpi-change {
+    font-size: 11px; font-weight: 500;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .kpi-change.up { background: rgba(16,185,129,0.12); color: var(--accent-emerald); }
+  .kpi-change.down { background: rgba(244,63,94,0.12); color: var(--accent-rose); }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px; font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 400; }
+
+  /* ───── CHART GRID ───── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .chart-grid-3 {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: var(--transition);
+  }
+  .chart-card:hover { border-color: var(--border-bright); }
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700;
+    color: var(--text-primary);
+  }
+  .card-subtitle { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .card-tag {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 20px;
+    background: rgba(79,142,247,0.1);
+    color: var(--accent-blue);
+  }
+
+  .chart-wrap { position: relative; }
+
+  /* ───── ANOMALY STRIP ───── */
+  .anomaly-strip {
+    background: linear-gradient(135deg, rgba(244,63,94,0.08), rgba(245,158,11,0.06));
+    border: 1px solid rgba(244,63,94,0.2);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .anomaly-icon { font-size: 20px; flex-shrink: 0; }
+  .anomaly-title { font-size: 13px; font-weight: 600; color: var(--accent-rose); margin-bottom: 3px; }
+  .anomaly-text { font-size: 12px; color: var(--text-secondary); }
+  .anomaly-items { display: flex; gap: 10px; margin-left: auto; flex-shrink: 0; }
+  .anomaly-pill {
+    font-size: 11.5px; font-weight: 500;
+    padding: 4px 12px; border-radius: 20px;
+    cursor: pointer; transition: var(--transition);
+  }
+  .anomaly-pill.critical { background: rgba(244,63,94,0.15); color: var(--accent-rose); border: 1px solid rgba(244,63,94,0.25); }
+  .anomaly-pill.warning { background: rgba(245,158,11,0.12); color: var(--accent-amber); border: 1px solid rgba(245,158,11,0.22); }
+  .anomaly-pill.info { background: rgba(79,142,247,0.1); color: var(--accent-blue); border: 1px solid rgba(79,142,247,0.2); }
+  .anomaly-pill:hover { opacity: 0.8; }
+
+  /* ───── TABLE ───── */
+  .table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+  }
+  .search-box input {
+    background: transparent; border: none;
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    outline: none; width: 180px;
+  }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-icon { color: var(--text-muted); font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    padding: 10px 20px;
+    text-align: left;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  td {
+    padding: 13px 20px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(99,130,201,0.06);
+  }
+  tbody tr { transition: var(--transition); }
+  tbody tr:hover { background: rgba(79,142,247,0.04); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .td-primary { color: var(--text-primary); font-weight: 500; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+  }
+  .status-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+  .status-badge.approved { background: rgba(16,185,129,0.1); color: var(--accent-emerald); }
+  .status-badge.approved::before { background: var(--accent-emerald); }
+  .status-badge.flagged { background: rgba(244,63,94,0.1); color: var(--accent-rose); }
+  .status-badge.flagged::before { background: var(--accent-rose); animation: pulse 1.5s infinite; }
+  .status-badge.pending { background: rgba(245,158,11,0.1); color: var(--accent-amber); }
+  .status-badge.pending::before { background: var(--accent-amber); }
+  .status-badge.review { background: rgba(129,140,248,0.1); color: var(--accent-violet); }
+  .status-badge.review::before { background: var(--accent-violet); }
+
+  .flagged-row { background: rgba(244,63,94,0.03) !important; }
+
+  /* ───── RISK SECTION ───── */
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .risk-score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+
+  .risk-level-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .risk-bar-wrap { margin-top: 16px; }
+  .risk-bar-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; font-size: 12.5px;
+  }
+  .risk-bar-label { width: 60px; color: var(--text-secondary); font-size: 12px; }
+  .risk-bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 20px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 20px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+  .risk-bar-count { width: 28px; text-align: right; color: var(--text-muted); font-size: 12px; }
+
+  .risk-score-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .risk-score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 42px; font-weight: 800;
+    line-height: 1;
+  }
+  .risk-score-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .risk-score-tag {
+    display: inline-block; margin-top: 10px;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 12px; border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ───── AUDIT SECTION ───── */
+  .finding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    transition: var(--transition);
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .finding-card:hover { border-color: var(--border-bright); transform: translateX(3px); }
+  .finding-severity {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .finding-severity.critical { background: rgba(244,63,94,0.15); }
+  .finding-severity.major { background: rgba(245,158,11,0.12); }
+  .finding-severity.minor { background: rgba(79,142,247,0.1); }
+  .finding-body { flex: 1; }
+  .finding-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .finding-id { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .finding-badge {
+    font-size: 10.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .finding-badge.critical { background: rgba(244,63,94,0.12); color: var(--accent-rose); }
+  .finding-badge.major { background: rgba(245,158,11,0.1); color: var(--accent-amber); }
+  .finding-badge.minor { background: rgba(79,142,247,0.08); color: var(--accent-blue); }
+  .finding-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
+  .finding-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 10px; }
+  .finding-rec {
+    background: rgba(16,185,129,0.06);
+    border-left: 2px solid var(--accent-emerald);
+    padding: 8px 12px; border-radius: 0 6px 6px 0;
+    font-size: 12px; color: var(--accent-emerald);
+  }
+  .finding-rec strong { font-weight: 600; }
+
+  /* ───── SETTINGS ───── */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .settings-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .settings-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(99,130,201,0.07);
+    font-size: 13px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { color: var(--text-secondary); }
+  .toggle {
+    width: 38px; height: 20px;
+    background: var(--bg-surface);
+    border-radius: 20px;
+    cursor: pointer;
+    position: relative;
+    transition: var(--transition);
+    border: 1px solid var(--border);
+  }
+  .toggle.on { background: var(--accent-blue); border-color: transparent; }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    background: #fff; border-radius: 50%;
+    transition: var(--transition);
+  }
+  .toggle.on::after { left: 20px; }
+
+  /* ───── SECTION HEADERS ───── */
+  .section-header { margin-bottom: 20px; }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px; font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .section-desc { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ───── MINI SPARKLINES (SVG) ───── */
+  .sparkline { opacity: 0.7; }
+
+  /* ───── HEATMAP ───── */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    cursor: default;
+    transition: var(--transition);
+  }
+  .heatmap-cell:hover { opacity: 0.8; transform: scale(1.2); }
+
+  /* ───── PAGINATION ───── */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-muted);
+  }
+  .page-btns { display: flex; gap: 4px; }
+  .page-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    transition: var(--transition);
+  }
+  .page-btn:hover, .page-btn.active {
+    background: rgba(79,142,247,0.1);
+    border-color: rgba(79,142,247,0.3);
+    color: var(--accent-blue);
+  }
+
+  /* ───── PROGRESS RING ───── */
+  .progress-ring-wrap {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px 0 8px;
+  }
+  .progress-ring-text {
+    text-align: center; margin-top: 12px;
+  }
+
+  /* ───── SCROLLBAR ───── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(99,130,201,0.2); border-radius: 20px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(99,130,201,0.35); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ───── SIDEBAR ───── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">SA</div>
+      <div class="logo-text">Sec<span>Audit</span></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <div class="nav-item active" onclick="navigate(this,'dashboard')">
+        <span class="nav-icon">⬡</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate(this,'transactions')">
+        <span class="nav-icon">⇄</span> Transactions
+        <span class="nav-badge">8</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Audit</div>
+      <div class="nav-item" onclick="navigate(this,'risk')">
+        <span class="nav-icon">◈</span> Risk Management
+      </div>
+      <div class="nav-item" onclick="navigate(this,'reports')">
+        <span class="nav-icon">≡</span> Audit Reports
+        <span class="nav-badge">3</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">System</div>
+      <div class="nav-item" onclick="navigate(this,'settings')">
+        <span class="nav-icon">⚙</span> Settings
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">MA</div>
+        <div>
+          <div class="user-name">Mohamed Abdullah</div>
+          <div class="user-role">Lead IT Auditor</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ───── HEADER ───── -->
+  <header class="header">
+    <div class="header-title" id="headerTitle">Dashboard Overview</div>
+    <div class="header-divider"></div>
+    <div class="filter-group">
+      <select class="filter-select" onchange="applyFilter()">
+        <option>All Categories</option>
+        <option>Groceries</option>
+        <option>Beverages</option>
+        <option>Fresh Produce</option>
+        <option>Dairy</option>
+        <option>Bakery</option>
+      </select>
+      <select class="filter-select" onchange="applyFilter()">
+        <option>All Payment Methods</option>
+        <option>Credit Card</option>
+        <option>Debit Card</option>
+        <option>Cash</option>
+        <option>UPI</option>
+        <option>Wallet</option>
+      </select>
+      <select class="filter-select" onchange="applyFilter()">
+        <option>Last 30 Days</option>
+        <option>Last 7 Days</option>
+        <option>Last Quarter</option>
+        <option>This Year</option>
+        <option>Custom Range</option>
+      </select>
+    </div>
+    <div class="header-actions">
+      <div class="indicator-dot"></div>
+      <span style="font-size:11.5px;color:var(--text-muted)">Live</span>
+      <button class="btn btn-ghost" onclick="exportReport()">↓ Export</button>
+      <button class="btn btn-primary">+ New Audit</button>
+    </div>
+  </header>
+
+  <!-- ───── MAIN CONTENT ───── -->
+  <main class="main">
+
+    <!-- ══════════ DASHBOARD ══════════ -->
+    <section id="dashboard" class="section active">
+      <div class="section-header">
+        <div class="section-title">Audit Intelligence Overview</div>
+        <div class="section-desc">Real-time monitoring · Q1 2025 · FreshMart Supermarket Chain</div>
+      </div>
+
+      <!-- ANOMALY STRIP -->
+      <div class="anomaly-strip">
+        <div class="anomaly-icon">⚠</div>
+        <div>
+          <div class="anomaly-title">Anomaly Detection Active</div>
+          <div class="anomaly-text">AI engine detected 3 critical anomalies requiring immediate review in the last 24 hours.</div>
+        </div>
+        <div class="anomaly-items">
+          <span class="anomaly-pill critical">4 High-Value Tx</span>
+          <span class="anomaly-pill warning">7 Duplicates</span>
+          <span class="anomaly-pill info">12 Unusual Patterns</span>
+        </div>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-header">
+            <div class="kpi-icon blue">₹</div>
+            <span class="kpi-change up">↑ 12.4%</span>
+          </div>
+          <div class="kpi-value">₹42.7L</div>
+          <div class="kpi-label">Total Sales Volume</div>
+        </div>
+        <div class="kpi-card cyan">
+          <div class="kpi-header">
+            <div class="kpi-icon cyan">#</div>
+            <span class="kpi-change up">↑ 8.2%</span>
+          </div>
+          <div class="kpi-value">18,432</div>
+          <div class="kpi-label">Total Transactions</div>
+        </div>
+        <div class="kpi-card rose">
+          <div class="kpi-header">
+            <div class="kpi-icon rose">⚑</div>
+            <span class="kpi-change down">↑ 23%</span>
+          </div>
+          <div class="kpi-value">247</div>
+          <div class="kpi-label">High Risk Count</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-header">
+            <div class="kpi-icon amber">⊕</div>
+            <span class="kpi-change down">↑ 5.1%</span>
+          </div>
+          <div class="kpi-value">83</div>
+          <div class="kpi-label">Duplicate Transactions</div>
+        </div>
+        <div class="kpi-card violet">
+          <div class="kpi-header">
+            <div class="kpi-icon violet">⧗</div>
+            <span class="kpi-change up">↓ 3%</span>
+          </div>
+          <div class="kpi-value">31</div>
+          <div class="kpi-label">Pending Approvals</div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 1 -->
+      <div class="chart-grid-3">
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Sales by Category</div>
+              <div class="card-subtitle">Revenue distribution across departments</div>
+            </div>
+            <span class="card-tag">Bar Chart</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="salesCategoryChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Payment Split</div>
+              <div class="card-subtitle">By method</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="paymentChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Risk Score</div>
+              <div class="card-subtitle">Overall audit health</div>
+            </div>
+          </div>
+          <div class="progress-ring-wrap">
+            <canvas id="riskGaugeChart" height="160" width="160"></canvas>
+            <div class="progress-ring-text">
+              <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent-amber)">74</div>
+              <div style="font-size:11.5px;color:var(--text-muted)">Moderate Risk</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 2 -->
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Sales Trend</div>
+              <div class="card-subtitle">Daily revenue over the last 30 days</div>
+            </div>
+            <span class="card-tag">Live</span>
+          </div>
+          <canvas id="salesTrendChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Risk Distribution Heatmap</div>
+              <div class="card-subtitle">Transaction risk density by week/day</div>
+            </div>
+          </div>
+          <div id="heatmapContainer" style="margin-top:8px"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:11px;color:var(--text-muted)">
+            <span>Low</span>
+            <div style="display:flex;gap:3px">
+              <div style="width:12px;height:12px;border-radius:2px;background:rgba(79,142,247,0.1)"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,0.3)"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:rgba(245,158,11,0.6)"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:rgba(244,63,94,0.5)"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:rgba(244,63,94,0.85)"></div>
+            </div>
+            <span>High</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ TRANSACTIONS ══════════ -->
+    <section id="transactions" class="section">
+      <div class="section-header">
+        <div class="section-title">Transaction Ledger</div>
+        <div class="section-desc">All recorded transactions with audit flags and risk classification</div>
+      </div>
+
+      <div class="anomaly-strip" style="margin-bottom:16px">
+        <div class="anomaly-icon">🔍</div>
+        <div>
+          <div class="anomaly-title">8 Flagged Transactions Require Review</div>
+          <div class="anomaly-text">Automated engine identified suspicious patterns including duplicates and above-threshold values.</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="card-title">All Transactions</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input type="text" placeholder="Search transactions..." id="txSearch" oninput="filterTransactions()">
+            </div>
+            <button class="btn btn-ghost">Filter</button>
+          </div>
+        </div>
+        <table id="txTable">
+          <thead>
+            <tr>
+              <th>TXN ID</th>
+              <th>Product / Category</th>
+              <th>Amount</th>
+              <th>Payment</th>
+              <th>Cashier</th>
+              <th>Timestamp</th>
+              <th>Risk</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+        <div class="pagination">
+          <span id="paginationInfo">Showing 1-15 of 89 transactions</span>
+          <div class="page-btns">
+            <div class="page-btn">‹</div>
+            <div class="page-btn active">1</div>
+            <div class="page-btn">2</div>
+            <div class="page-btn">3</div>
+            <div class="page-btn">›</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ RISK MANAGEMENT ══════════ -->
+    <section id="risk" class="section">
+      <div class="section-header">
+        <div class="section-title">Risk Management Console</div>
+        <div class="section-desc">Risk scoring, exposure analysis and mitigation tracking</div>
+      </div>
+
+      <div class="risk-score-grid">
+        <div class="risk-score-card" style="border-top: 2px solid var(--accent-rose)">
+          <div class="risk-score-num" style="color:var(--accent-rose)">247</div>
+          <div class="risk-score-label">High Risk Transactions</div>
+          <span class="risk-score-tag" style="background:rgba(244,63,94,0.12);color:var(--accent-rose)">CRITICAL</span>
+          <div style="margin-top:12px;font-size:11.5px;color:var(--text-muted)">Above ₹50,000 threshold</div>
+        </div>
+        <div class="risk-score-card" style="border-top: 2px solid var(--accent-amber)">
+          <div class="risk-score-num" style="color:var(--accent-amber)">1,203</div>
+          <div class="risk-score-label">Medium Risk Transactions</div>
+          <span class="risk-score-tag" style="background:rgba(245,158,11,0.1);color:var(--accent-amber)">MODERATE</span>
+          <div style="margin-top:12px;font-size:11.5px;color:var(--text-muted)">₹10,000 – ₹50,000</div>
+        </div>
+        <div class="risk-score-card" style="border-top: 2px solid var(--accent-emerald)">
+          <div class="risk-score-num" style="color:var(--accent-emerald)">16,982</div>
+          <div class="risk-score-label">Low Risk Transactions</div>
+          <span class="risk-score-tag" style="background:rgba(16,185,129,0.1);color:var(--accent-emerald)">SAFE</span>
+          <div style="margin-top:12px;font-size:11.5px;color:var(--text-muted)">Below ₹10,000</div>
+        </div>
+      </div>
+
+      <div class="risk-grid">
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Risk Level Distribution</div>
+              <div class="card-subtitle">Transaction count by risk band</div>
+            </div>
+          </div>
+          <canvas id="riskDistChart" height="220"></canvas>
+        </div>
+        <div class="risk-level-card">
+          <div class="card-title">Risk Scoring Logic</div>
+          <div class="card-subtitle" style="color:var(--text-muted);font-size:12px;margin-top:4px">Rule-based scoring applied per transaction</div>
+          <div class="risk-bar-wrap">
+            <div class="risk-bar-row">
+              <span class="risk-bar-label" style="color:var(--accent-rose)">High</span>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:13.4%;background:var(--accent-rose)"></div></div>
+              <span class="risk-bar-count">247</span>
+            </div>
+            <div class="risk-bar-row">
+              <span class="risk-bar-label" style="color:var(--accent-amber)">Medium</span>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:65.2%;background:var(--accent-amber)"></div></div>
+              <span class="risk-bar-count">1,203</span>
+            </div>
+            <div class="risk-bar-row">
+              <span class="risk-bar-label" style="color:var(--accent-emerald)">Low</span>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:92%;background:var(--accent-emerald)"></div></div>
+              <span class="risk-bar-count">16k</span>
+            </div>
+            <div class="risk-bar-row">
+              <span class="risk-bar-label" style="color:var(--accent-violet)">Flagged</span>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:4.5%;background:var(--accent-violet)"></div></div>
+              <span class="risk-bar-count">83</span>
+            </div>
+          </div>
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;font-weight:600">SCORING CRITERIA</div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.9">
+              <div>• <b style="color:var(--accent-rose)">High (>60pts):</b> Value >₹50k, off-hours, duplicate ID</div>
+              <div>• <b style="color:var(--accent-amber)">Medium (30-60pts):</b> Unusual qty, new vendor, >₹10k</div>
+              <div>• <b style="color:var(--accent-emerald)">Low (<30pts):</b> Normal pattern, known cashier</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Risk Exposure Over Time</div>
+          <div class="card-subtitle" style="color:var(--text-muted);font-size:12px;margin-top:3px">Cumulative high-risk transactions by day</div>
+        </div>
+        <canvas id="riskTimelineChart" height="130"></canvas>
+      </div>
+    </section>
+
+    <!-- ══════════ AUDIT REPORTS ══════════ -->
+    <section id="reports" class="section">
+      <div class="section-header">
+        <div class="section-title">Audit Findings & Reports</div>
+        <div class="section-desc">Q1 2025 · FreshMart Supermarket · 18 findings logged</div>
+      </div>
+
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+        <div class="kpi-card rose">
+          <div class="kpi-header"><div class="kpi-icon rose">☠</div><span class="kpi-change down">+2 new</span></div>
+          <div class="kpi-value">6</div>
+          <div class="kpi-label">Critical Findings</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-header"><div class="kpi-icon amber">⚠</div><span class="kpi-change down">+1 new</span></div>
+          <div class="kpi-value">8</div>
+          <div class="kpi-label">Major Findings</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-header"><div class="kpi-icon blue">ℹ</div></div>
+          <div class="kpi-value">4</div>
+          <div class="kpi-label">Minor Findings</div>
+        </div>
+      </div>
+
+      <div id="findingsContainer"></div>
+    </section>
+
+    <!-- ══════════ SETTINGS ══════════ -->
+    <section id="settings" class="section">
+      <div class="section-header">
+        <div class="section-title">System Configuration</div>
+        <div class="section-desc">Audit rules, thresholds, and notification settings</div>
+      </div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <div class="settings-title">Alert Thresholds</div>
+          <div class="setting-row">
+            <span class="setting-label">High Risk Value Threshold</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">₹50,000</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Duplicate Window (hours)</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">24 hrs</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Off-hours Transactions</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">10PM–6AM</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Max Quantity Per SKU</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">500 units</span>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-title">Notifications</div>
+          <div class="setting-row">
+            <span class="setting-label">Email alerts on critical flags</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Daily digest reports</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Slack webhook alerts</span>
+            <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">SMS on high-risk detection</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-title">Audit Configuration</div>
+          <div class="setting-row">
+            <span class="setting-label">Auto-approve low risk transactions</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Require dual approval >₹1L</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Real-time anomaly detection</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">AI-assisted risk scoring</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-title">Data & Compliance</div>
+          <div class="setting-row">
+            <span class="setting-label">Audit log retention</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">7 Years</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Compliance standard</span>
+            <span style="color:var(--accent-blue);font-weight:600;font-size:13px">ISO 27001</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Data encryption</span>
+            <span style="color:var(--accent-emerald);font-weight:600;font-size:13px">AES-256 ✓</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Last full audit</span>
+            <span style="color:var(--text-secondary);font-size:13px">Jan 15, 2025</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+const titles = {
+  dashboard: 'Dashboard Overview',
+  transactions: 'Transaction Ledger',
+  risk: 'Risk Management Console',
+  reports: 'Audit Reports',
+  settings: 'System Settings'
+};
+
+function navigate(el, section) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(section).classList.add('active');
+  document.getElementById('headerTitle').textContent = titles[section];
+}
+
+function applyFilter() { /* Filter logic placeholder */ }
+function exportReport() {
+  const btn = document.querySelector('.btn-ghost');
+  btn.textContent = '✓ Exported';
+  setTimeout(() => btn.textContent = '↓ Export', 1500);
+}
+
+// ══════════════════════════════════════════
+// CHART DEFAULTS
+// ══════════════════════════════════════════
+Chart.defaults.color = '#6b7fa3';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11.5;
+
+const gridColor = 'rgba(99,130,201,0.08)';
+
+// ══════════════════════════════════════════
+// SALES BY CATEGORY (BAR)
+// ══════════════════════════════════════════
+new Chart(document.getElementById('salesCategoryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Groceries', 'Beverages', 'Fresh Produce', 'Dairy', 'Bakery', 'Snacks'],
+    datasets: [{
+      label: 'Sales (₹L)',
+      data: [9.8, 6.2, 7.4, 4.1, 3.6, 8.5, 3.1],
+      backgroundColor: [
+        'rgba(79,142,247,0.75)', 'rgba(34,211,238,0.7)', 'rgba(16,185,129,0.7)',
+        'rgba(129,140,248,0.7)', 'rgba(245,158,11,0.7)', 'rgba(244,63,94,0.65)', 'rgba(79,142,247,0.45)'
+      ],
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false } },
+      y: { grid: { color: gridColor }, border: { display: false }, ticks: { callback: v => '₹'+v+'L' } }
+    }
+  }
+});
+
+// ══════════════════════════════════════════
+// PAYMENT DOUGHNUT
+// ══════════════════════════════════════════
+new Chart(document.getElementById('paymentChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['UPI', 'Credit Card', 'Debit Card', 'Cash', 'Wallet'],
+    datasets: [{
+      data: [34, 26, 22, 11, 7],
+      backgroundColor: ['#4f8ef7','#22d3ee','#818cf8','#f59e0b','#10b981'],
+      borderWidth: 0,
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true, cutout: '70%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyleWidth: 8, font: { size: 11 } } }
+    }
+  }
+});
+
+// ══════════════════════════════════════════
+// RISK GAUGE (DOUGHNUT)
+// ══════════════════════════════════════════
+new Chart(document.getElementById('riskGaugeChart'), {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [74, 26],
+      backgroundColor: ['rgba(245,158,11,0.85)', 'rgba(255,255,255,0.05)'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: false, cutout: '78%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } }
+  }
+});
+
+// ══════════════════════════════════════════
+// SALES TREND (LINE)
+// ══════════════════════════════════════════
+const days = Array.from({length:30}, (_,i) => {
+  const d = new Date(2025,0,1+i);
+  return d.toLocaleDateString('en',{month:'short',day:'numeric'});
+});
+const trendData = [3.1,2.8,3.5,3.9,4.2,3.7,4.8,5.1,4.3,4.6,5.3,4.9,5.8,6.1,5.5,5.2,6.4,6.8,6.2,7.1,6.5,7.4,7.8,7.2,8.1,7.6,8.5,8.2,9.1,8.7];
+
+new Chart(document.getElementById('salesTrendChart'), {
+  type: 'line',
+  data: {
+    labels: days,
+    datasets: [{
+      label: 'Revenue (₹L)',
+      data: trendData,
+      borderColor: '#4f8ef7',
+      backgroundColor: (ctx) => {
+        const g = ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height);
+        g.addColorStop(0,'rgba(79,142,247,0.25)');
+        g.addColorStop(1,'rgba(79,142,247,0)');
+        return g;
+      },
+      fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
+      pointHoverBackgroundColor: '#4f8ef7',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8 } },
+      y: { grid: { color: gridColor }, border: { display: false }, ticks: { callback: v => '₹'+v+'L' } }
+    },
+    interaction: { intersect: false, mode: 'index' }
+  }
+});
+
+// ══════════════════════════════════════════
+// RISK DISTRIBUTION (BAR + STACKED)
+// ══════════════════════════════════════════
+new Chart(document.getElementById('riskDistChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Jan W1','Jan W2','Jan W3','Jan W4','Feb W1','Feb W2','Feb W3','Feb W4','Mar W1','Mar W2'],
+    datasets: [
+      { label: 'High', data: [28,35,41,38,52,48,63,58,71,74], backgroundColor: 'rgba(244,63,94,0.75)', borderRadius: 4, borderSkipped: false },
+      { label: 'Medium', data: [120,138,145,151,163,158,171,169,182,188], backgroundColor: 'rgba(245,158,11,0.65)', borderRadius: 4, borderSkipped: false },
+      { label: 'Low', data: [1620,1580,1710,1690,1750,1720,1810,1790,1860,1840], backgroundColor: 'rgba(16,185,129,0.5)', borderRadius: 4, borderSkipped: false },
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { stacked: true, grid: { display: false }, border: { display: false } },
+      y: { stacked: true, grid: { color: gridColor }, border: { display: false } }
+    },
+    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyleWidth: 8 } } }
+  }
+});
+
+// ══════════════════════════════════════════
+// RISK TIMELINE (LINE)
+// ══════════════════════════════════════════
+new Chart(document.getElementById('riskTimelineChart'), {
+  type: 'line',
+  data: {
+    labels: days.slice(0,20),
+    datasets: [
+      { label: 'High Risk', data: [8,11,9,14,12,18,15,22,19,25,21,28,24,31,27,35,30,38,33,41], borderColor:'#f43f5e', backgroundColor:'rgba(244,63,94,0.08)', fill:true, tension:0.4, borderWidth:2, pointRadius:0 },
+      { label: 'Medium Risk', data: [45,52,48,61,58,67,63,72,69,78,74,83,79,88,84,93,89,98,94,103], borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.05)', fill:true, tension:0.4, borderWidth:2, pointRadius:0 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyleWidth: 8 } } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 6 } },
+      y: { grid: { color: gridColor }, border: { display: false } }
+    },
+    interaction: { intersect: false, mode: 'index' }
+  }
+});
+
+// ══════════════════════════════════════════
+// HEATMAP
+// ══════════════════════════════════════════
+(function buildHeatmap(){
+  const container = document.getElementById('heatmapContainer');
+  const dayLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const weekCount = 8;
+  
+  const labelRow = document.createElement('div');
+  labelRow.style.cssText = 'display:grid;grid-template-columns:32px repeat('+weekCount+',1fr);gap:4px;margin-bottom:4px;font-size:10px;color:var(--text-muted)';
+  labelRow.innerHTML = '<div></div>' + Array.from({length:weekCount},(_,i)=>`<div style="text-align:center">W${i+1}</div>`).join('');
+  container.appendChild(labelRow);
+
+  dayLabels.forEach((day, di) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:32px repeat('+weekCount+',1fr);gap:4px;margin-bottom:4px;align-items:center';
+    row.innerHTML = `<div style="font-size:10px;color:var(--text-muted)">${day}</div>`;
+    for(let w=0;w<weekCount;w++){
+      const v = Math.random();
+      const cell = document.createElement('div');
+      cell.style.cssText = 'height:16px;border-radius:3px;cursor:default;transition:opacity 0.2s';
+      const colors = [
+        'rgba(79,142,247,0.1)','rgba(245,158,11,0.25)','rgba(245,158,11,0.5)',
+        'rgba(244,63,94,0.4)','rgba(244,63,94,0.8)'
+      ];
+      const idx = v < 0.3 ? 0 : v < 0.5 ? 1 : v < 0.7 ? 2 : v < 0.85 ? 3 : 4;
+      cell.style.background = colors[idx];
+      cell.title = `Week ${w+1}, ${day}: ${Math.round(v*100)} risk events`;
+      cell.onmouseover = () => cell.style.opacity = '0.75';
+      cell.onmouseout = () => cell.style.opacity = '1';
+      row.appendChild(cell);
+    }
+    container.appendChild(row);
+  });
+})();
+
+// ══════════════════════════════════════════
+// TRANSACTIONS DATA
+// ══════════════════════════════════════════
+const txData = [
+  { id:'TXN-8821', product:'Britannia Biscuits × 48', category:'Bakery', amount:'₹4,320', payment:'UPI', cashier:'Ravi K.', time:'08:14 AM', risk:'Low', status:'approved' },
+  { id:'TXN-8823', product:'Full Cream Milk 500ml × 200', category:'Dairy', amount:'₹12,400', payment:'Debit Card', cashier:'Suresh P.', time:'09:05 AM', risk:'Medium', status:'review' },
+  { id:'TXN-8824', product:'Coca-Cola 2L × 24', category:'Beverages', amount:'₹3,840', payment:'Cash', cashier:'Anita R.', time:'09:28 AM', risk:'Low', status:'approved' },
+  { id:'TXN-8825', product:'Amul Butter 500g × 80', category:'Dairy', amount:'₹28,000', payment:'UPI', cashier:'Deepak M.', time:'09:44 AM', risk:'Medium', status:'pending' },
+  { id:'TXN-8826', product:'Fresh Vegetables Bundle', category:'Fresh Produce', amount:'₹1,250', payment:'Cash', cashier:'Priya L.', time:'10:11 AM', risk:'Low', status:'approved' },
+  { id:'TXN-8828', product:'Toor Dal 5kg × 30', category:'Groceries', amount:'₹8,700', payment:'Debit Card', cashier:'Meera S.', time:'11:02 AM', risk:'Low', status:'approved' },
+  { id:'TXN-8829', product:'Whisky (12-yr) × 6', category:'Beverages', amount:'₹54,000', payment:'Credit Card', cashier:'Suresh P.', time:'11:47 AM', risk:'High', status:'flagged' },
+  { id:'TXN-8830', product:'Bread White × 120', category:'Bakery', amount:'₹5,400', payment:'UPI', cashier:'Anita R.', time:'12:15 PM', risk:'Low', status:'approved' },
+  { id:'TXN-8831', product:'Basmati Rice 25kg × 10', category:'Groceries', amount:'₹18,500', payment:'Wallet', cashier:'Deepak M.', time:'12:48 PM', risk:'Medium', status:'review' },
+  { id:'TXN-8833', product:'Lays Chips × 200 (Duplicate)', category:'Snacks', amount:'₹7,600', payment:'UPI', cashier:'Ravi K.', time:'01:22 PM', risk:'High', status:'flagged' },
+  { id:'TXN-8834', product:'Mango Pulp 850g × 50', category:'Fresh Produce', amount:'₹9,750', payment:'Debit Card', cashier:'Meera S.', time:'02:05 PM', risk:'Low', status:'approved' },
+  { id:'TXN-8835', product:'Off-hours — Misc Grocery', category:'Groceries', amount:'₹62,300', payment:'Cash', cashier:'Unknown', time:'11:48 PM', risk:'High', status:'flagged' },
+];
+
+const riskColors = { Low:'var(--accent-emerald)', Medium:'var(--accent-amber)', High:'var(--accent-rose)' };
+
+function renderTransactions(data) {
+  const tbody = document.getElementById('txBody');
+  tbody.innerHTML = data.map(tx => `
+    <tr class="${tx.status==='flagged'?'flagged-row':''}">
+      <td><span style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text-muted)">${tx.id}</span></td>
+      <td>
+        <div class="td-primary">${tx.product}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${tx.category}</div>
+      </td>
+      <td style="font-family:'Syne',sans-serif;font-weight:700;color:var(--text-primary)">${tx.amount}</td>
+      <td>${tx.payment}</td>
+      <td>${tx.cashier}</td>
+      <td style="font-size:12px">${tx.time}</td>
+      <td><span style="color:${riskColors[tx.risk]};font-weight:600;font-size:12px">${tx.risk}</span></td>
+      <td><span class="status-badge ${tx.status}">${tx.status.charAt(0).toUpperCase()+tx.status.slice(1)}</span></td>
+    </tr>
+  `).join('');
+}
+renderTransactions(txData);
+
+function filterTransactions() {
+  const q = document.getElementById('txSearch').value.toLowerCase();
+  renderTransactions(txData.filter(tx =>
+    tx.product.toLowerCase().includes(q) ||
+    tx.category.toLowerCase().includes(q) ||
+    tx.id.toLowerCase().includes(q) ||
+    tx.cashier.toLowerCase().includes(q)
+  ));
+}
+
+// ══════════════════════════════════════════
+// AUDIT FINDINGS
+// ══════════════════════════════════════════
+const findings = [
+  { id:'AF-001', type:'critical', icon:'☠', title:'Unauthorized Off-Hours Transactions Detected', desc:'11 transactions totalling ₹2.3L were processed between 11PM–4AM by unregistered cashier IDs. No supervisor authorization was recorded. This indicates a potential insider threat or access control failure.', rec:'Immediately revoke unrecognized cashier credentials. Enforce biometric POS authentication for all off-hours sessions. Escalate to IT Security for forensic review.' },
+  { id:'AF-002', type:'critical', icon:'⚠', title:'83 Duplicate Transaction IDs Identified', desc:'Transaction IDs were reused across 83 entries within a 24-hour window, suggesting a POS system bug or deliberate manipulation. Total duplicate exposure: ₹4.8L. Cross-store correlation analysis confirmed duplication.', rec:'Patch POS transaction sequencing module. Implement idempotency keys at the payment gateway. Recover duplicate charges via bank chargeback process.' },
+  { id:'AF-003', type:'critical', icon:'⚑', title:'Cash Discrepancy Exceeding Tolerance — ₹1.18L', desc:'End-of-day cash reconciliation for Stores 3, 7 and 12 shows a combined discrepancy of ₹1,18,500 over 30 days. Variance beyond ±₹500 triggers audit protocol per SOP-FIN-07 which was not initiated.', rec:'Commission surprise cash audits at affected stores. Review CCTV and access logs for these cashier shifts. Retrain store managers on SOP-FIN-07 compliance.' },
+  { id:'AF-004', type:'major', icon:'⊕', title:'POS Terminal Firmware 4 Versions Behind Patch Level', desc:'12 of 38 POS terminals are running firmware v2.1.4 vs required v2.5.2. The outdated firmware lacks the PCI-DSS 4.0 required tokenization layer and is vulnerable to CVE-2024-4812 (CVSS 8.7).', rec:'Schedule emergency firmware rollout within 72 hours. Isolate affected terminals from network pending patch. File compliance deviation report with PCI-QSA.' },
+  { id:'AF-005', type:'major', icon:'⊞', title:'Vendor Invoices Approved Without Dual Authorization', desc:'31 vendor invoices above ₹1,00,000 were approved by a single authority. Per procurement policy PO-23, dual authorization is mandatory above this threshold. Aggregate exposure: ₹48.3L.', rec:'Pause processing of flagged invoices pending secondary approval. Activate dual-authorization workflow in ERP. Conduct vendor legitimacy verification for all 31 entities.' },
+  { id:'AF-006', type:'minor', icon:'ℹ', title:'Audit Log Retention Policy Not Enforced on 3 Branches', desc:'Transaction audit logs for Branches 5, 9, and 14 show only 90-day retention vs the mandatory 7-year standard under IS Audit Policy AUD-02. Logs older than 90 days are being auto-deleted.', rec:'Reconfigure log retention on branch servers to 7 years. Migrate historical logs to centralized cold storage. Validate backup integrity for the affected period.' },
+];
+
+const findingsContainer = document.getElementById('findingsContainer');
+findings.forEach(f => {
+  findingsContainer.innerHTML += `
+    <div class="finding-card">
+      <div class="finding-severity ${f.type}">${f.icon}</div>
+      <div class="finding-body">
+        <div class="finding-meta">
+          <span class="finding-id">${f.id}</span>
+          <span class="finding-badge ${f.type}">${f.type}</span>
+        </div>
+        <div class="finding-title">${f.title}</div>
+        <div class="finding-desc">${f.desc}</div>
+        <div class="finding-rec"><strong>Recommendation:</strong> ${f.rec}</div>
+      </div>
+    </div>
+  `;
+});
+</script>
+</body>
+</html>
