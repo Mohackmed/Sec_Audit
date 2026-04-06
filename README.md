@@ -193,7 +193,7 @@ Free to use, modify, and distribute for personal and commercial projects.
 
 Built with ❤️ for the IT Audit & Finance community.
 
-**Arjun Kumar** · Lead IT Auditor  
+**Mohamed Abdullah R** · Lead IT Auditor  
 Feel free to connect and share feedback!
 
 ---
