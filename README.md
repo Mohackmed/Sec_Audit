@@ -21,7 +21,7 @@ Real-time transaction monitoring · Risk scoring · Anomaly detection · Audit f
 
 ## 📌 Overview
 
-**AuditCore** is a fully client-side IT Audit Dashboard designed for supermarket finance and IT audit teams. It replicates the look and feel of enterprise SaaS tools like AuditForce and Power BI — with a dark, modern UI, interactive charts, and real-world audit logic baked in.
+**SecAudit** is a fully client-side IT Audit Dashboard designed for supermarket finance and IT audit teams. It replicates the look and feel of enterprise SaaS tools like AuditForce and Power BI — with a dark, modern UI, interactive charts, and real-world audit logic baked in.
 
 Built with pure **HTML, CSS, and JavaScript** — zero frameworks, zero build steps, no backend required. Just open the file and it works.
 
@@ -140,12 +140,14 @@ auditcore-dashboard/
 > _Dashboard · Transactions · Risk Management · Audit Reports_
 
 | Dashboard | Transactions |
-|---|---|
+|<img width="1919" height="968" alt="Screenshot 2026-04-06 195537" src="https://github.com/user-attachments/assets/e0bf107d-c11e-47ce-a219-9909df2447d9" />
+|<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/a0e17d53-a3a8-4193-9650-60ce95379d17" />
+|
 | *(screenshot)* | *(screenshot)* |
 
-| Risk Management | Audit Reports |
-|---|---|
-| *(screenshot)* | *(screenshot)* |
+| Risk Management |
+|<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/13787617-3d5e-4533-b0b8-4ba2a86191fa" />
+| *(screenshot)* |
 
 ---
 
@@ -186,15 +188,6 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.  
 Free to use, modify, and distribute for personal and commercial projects.
-
----
-
-## 👤 Author
-
-Built with ❤️ for the IT Audit & Finance community.
-
-**Mohamed Abdullah R** · Lead IT Auditor  
-Feel free to connect and share feedback!
 
 ---
 
