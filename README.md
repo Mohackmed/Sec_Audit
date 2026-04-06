@@ -147,7 +147,8 @@ auditcore-dashboard/
 
 | Risk Management |
 |<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/13787617-3d5e-4533-b0b8-4ba2a86191fa" />
-| *(screenshot)* |
+| *(<img width="1919" height="969" alt="Screenshot 2026-04-06 195414" src="https://github.com/user-attachments/assets/5f0bac09-fddc-4f88-b214-a6dafae65029" />
+)* |
 
 ---
 
